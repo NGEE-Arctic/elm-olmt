@@ -45,6 +45,13 @@ def get_machine_info(machine_name=''):
         hostname = 'chrysalis.lcrc.anl.gov'
         queue = 'compute'
         project = 'e3sm'
+    elif ('ch-fe' in machine_name):
+        rootdir = '/lustre/scratch5/'+os.environ['USER']+'/E3SM'
+        inputdata = '/lustre/scratch5/'+os.environ['USER']+'/inputdata'
+        machine = 'chicoma-cpu'
+        hostname = 'ch-fe.lanl.gov'
+        queue = 'standard'
+        project = 't26_ngee_arctic'
     elif ('pm-cpu' in machine_name or 'login' in machine_name):
         rootdir = os.environ['SCRATCH']
         inputdata = '/global/cfs/cdirs/e3sm/inputdata'

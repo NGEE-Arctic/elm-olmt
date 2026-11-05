@@ -266,6 +266,8 @@ class ELMcase():
       hostname = socket.gethostname()
       if ('baseline' in hostname):
         self.machine = 'cades-baseline'
+      elif ('ch-fe' in hostname):
+        self.machine = 'chicoma-cpu'
     else:
       self.machine=machine
     self.noslurm=False

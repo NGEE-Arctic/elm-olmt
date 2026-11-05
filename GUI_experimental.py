@@ -114,7 +114,7 @@ class E3SMConfigurator(tk.Toplevel):   #Tk):
         # Row 3:  queue and machine
         tk.Label(top_frame, text="Machine:").grid(row=3, column=0, sticky="w", padx=5, pady=5)
         self.machine_var = tk.StringVar(value=self.machine)
-        machine_options = ["cades-baseline", "chrysalis", "pm-cpu", "docker"]
+        machine_options = ["cades-baseline", "chrysalis", "pm-cpu", "chicoma-cpu", "docker"]
         self.machine_menu = ttk.Combobox(top_frame, textvariable=self.machine_var, values=machine_options, state="readonly")
         self.machine_menu.grid(row=3, column=1, padx=5, pady=5)
         self.machine_menu.bind("<<ComboboxSelected>>", self.on_machine_selected)
