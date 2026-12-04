@@ -40,6 +40,17 @@ def parse_submit_jobnum(output):
 
     raise ValueError('Could not parse submitted job id from output:\n'+submit_output)
 
+def cime_resubmit_stop_n(run_n, resubmit_years):
+    # CIME RESUBMIT repeats a fixed STOP_N, so use the largest segment length
+    # <= resubmit_years that divides run_n evenly.
+    run_n = int(run_n)
+    resubmit_years = int(resubmit_years or 0)
+    if (resubmit_years <= 0 or resubmit_years >= run_n):
+        return run_n
+    for stop_n in range(resubmit_years, 0, -1):
+        if (run_n % stop_n == 0):
+            return stop_n
+
 def write_fates_pft_subset_nc(source_path, output_path, fates_pft, duplicates=1):
     """Write a FATES NetCDF parameter file subset with xarray."""
     with xr.open_dataset(source_path, decode_timedelta=False) as ds:
@@ -1555,6 +1566,23 @@ class ELMcase():
     else:
         scriptfile = './case.submit'
     os.chdir(self.casedir)
+    #Split long single cases into chained CIME resubmissions
+    resubmit_flags = []
+    if (scriptfile == './case.submit' and not self.noslurm):
+      stop_n = cime_resubmit_stop_n(self.run_n, self.resubmit_years)
+      if (stop_n < int(self.run_n)):
+        nsegments = int(self.run_n) // stop_n
+        if (stop_n < self.resubmit_years):
+          print('Warning: '+str(self.run_n)+' years is not divisible by resubmit_years='+ \
+                  str(self.resubmit_years)+'; using '+str(stop_n)+'-year segments')
+        print('Splitting '+str(self.run_n)+' years into '+str(nsegments)+' jobs of '+ \
+                str(stop_n)+' years')
+        self.xmlchange('STOP_N',value=str(stop_n))
+        #Restarts must land on segment boundaries
+        if (stop_n % int(self.xmlquery('REST_N')) != 0):
+          self.xmlchange('REST_N',value=str(stop_n))
+        self.xmlchange('RESUBMIT',value=str(nsegments-1))
+        resubmit_flags = ['--resubmit-immediate']
     if not isinstance(scriptfile, list):
       scriptfiles = [scriptfile]
     else:
@@ -1568,12 +1596,12 @@ class ELMcase():
         if (ensemble or multisite_script != ''):
             cmd = [mysubmit,'--dependency=afterok:'+str(jobnum_depend)] + raw_sbatch_args + [script]
         else:
-            cmd = [script,'--prereq',str(jobnum_depend)]
+            cmd = [script,'--prereq',str(jobnum_depend)] + resubmit_flags
       else:
         if ((ensemble or multisite_script != '') and not self.noslurm):
             cmd = [mysubmit] + raw_sbatch_args + [script]
         else:
-            cmd = [script]
+            cmd = [script] + resubmit_flags
       if (self.noslurm):
           log_file_path='./case_submit.log'
           with open(log_file_path, "a") as log_file:
