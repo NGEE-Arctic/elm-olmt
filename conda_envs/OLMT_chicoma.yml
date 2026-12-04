@@ -1,0 +1,22 @@
+name: OLMT_chicoma
+# conda-forge only: mixing in 'defaults' makes nco unsolvable (its hdf5/gsl
+# pins conflict with the defaults builds under strict channel priority).
+channels:
+  - conda-forge
+dependencies:
+  - _libgcc_mutex
+  - _openmp_mutex
+  - blas
+  - python=3.12.5
+  - numpy
+  - matplotlib
+  - netcdf4
+  - pandas
+  - scipy
+  - xarray
+  - geopy
+  - scikit-learn
+  - SALib
+  - emcee
+  - corner
+  - nco

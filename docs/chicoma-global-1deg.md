@@ -94,18 +94,28 @@ equal CIME resubmissions, all queued at once and chained with `afterok`. See
 
 ## Step 1 — Python environment
 
-OLMT needs numpy, xarray, netCDF4, geopy, and the rest of the packages in
-`conda_envs/OLMT_pm.yml`. No Chicoma-specific environment file exists yet; the
-Perlmutter one is a reasonable starting point:
+Use `conda_envs/OLMT_chicoma.yml`. It has the same packages as the Perlmutter
+file (`OLMT_pm.yml`), but pulls everything from conda-forge:
 
 ```bash
-mamba env create -f conda_envs/OLMT_pm.yml -n OLMT
-conda activate OLMT
+mamba env create -f conda_envs/OLMT_chicoma.yml
+conda activate OLMT_chicoma
 ```
 
-`OLMT_pm.yml` lists the `defaults` channel first. If your conda install is
-conda-forge-only (e.g. miniforge), delete that line from a local copy before
-creating the environment.
+Don't use `OLMT_pm.yml` here. It lists `defaults` ahead of `conda-forge`, which
+fails with `Could not solve for environment specs ... nco ... is not
+installable`. The cause is that `nco` exists only on conda-forge, and its
+`hdf5`/`gsl` requirements can't be met by the `defaults` builds the solver
+picks first. The conda-forge-only file solves for linux-64 under both strict
+and flexible channel priority (checked 2026-12-04 by dry-run, not yet
+installed on Chicoma).
+
+If it still fails, check whether your `~/.condarc` adds `defaults` globally
+(`conda config --show channels`); configured channels are added after the ones
+in the file.
+
+NCO is only used by the tidal-marsh code (`model_ELM/tide_utils.py`), so
+the global run itself doesn't need it.
 
 ## Step 2 — Stage input data
 
@@ -259,7 +269,7 @@ The smoke test checks four things in one short run:
    if you have one: the E3SM build runs in the foreground and can take a while.
    ```bash
    cd <olmt checkout>
-   conda activate OLMT
+   conda activate OLMT_chicoma
    python elm_olmt.py -c config_files/global_1deg_chicoma_smoketest.cfg
    ```
    Near the end, look for:
@@ -336,7 +346,7 @@ there, or check its first segment's elapsed time before assuming the rate.
 
 ```bash
 cd <olmt checkout>
-conda activate OLMT
+conda activate OLMT_chicoma
 python elm_olmt.py -c config_files/global_1deg_chicoma.cfg
 ```
 
@@ -430,8 +440,11 @@ segment scripts.
   (`main.py:1064-1065`). On Chicoma the CIME default (likely pnetcdf) is used.
   It's untested here; if output writing fails, try
   `./xmlchange PIO_TYPENAME=netcdf`.
-- **Python environment** is borrowed from Perlmutter's spec; no Chicoma-specific
-  `conda_envs/` file exists.
+- **Python environment.** `conda_envs/OLMT_chicoma.yml` has been dry-run
+  solved for linux-64 but not yet installed or used on Chicoma. Its packages
+  are unpinned, so it resolves to NumPy 2.x. The code on this guide's path
+  has no NumPy-2-removed aliases, but `metdata_tools/site/data_to_elmbypass.py`
+  still uses `np.NaN`.
 - **GUI.** Selecting a machine in `GUI_experimental.py` currently fails for all
   machines (`GUI_experimental.py:967` unpacks 6 values from a 7-value return),
   so use the config file route described here.
