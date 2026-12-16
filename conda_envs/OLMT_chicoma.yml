@@ -7,7 +7,7 @@ dependencies:
   - _libgcc_mutex
   - _openmp_mutex
   - blas
-  - python=3.12.5
+  - python=3.11
   - numpy
   - matplotlib
   - netcdf4

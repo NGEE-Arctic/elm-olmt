@@ -102,6 +102,39 @@ mamba env create -f conda_envs/OLMT_chicoma.yml
 conda activate OLMT_chicoma
 ```
 
+If the default environment directory isn't writable for you, create the
+environment at an explicit path with `-p` (`--prefix`) instead. The path
+below is an example; use any directory you can write to:
+
+```bash
+ENVDIR=/lustre/scratch5/$USER/conda_envs/OLMT_chicoma
+mamba env create -f conda_envs/OLMT_chicoma.yml -p $ENVDIR
+conda activate $ENVDIR
+```
+
+The `name:` in the file is ignored when `-p` is given, so activate by path.
+The later steps say `conda activate OLMT_chicoma`; use `conda activate $ENVDIR`
+(or the full path) there if you took this route.
+
+The package cache can also be unwritable. If the install fails with a
+permissions error on `pkgs`, point it somewhere writable first:
+
+```bash
+export CONDA_PKGS_DIRS=/lustre/scratch5/$USER/conda_pkgs
+```
+
+To make bare names work without a path, add the parent directory to your
+environment search path once (`conda config --add envs_dirs
+/lustre/scratch5/$USER/conda_envs`); `conda activate OLMT_chicoma` then
+resolves there.
+
+The environment pins `python=3.11`. Older E3SM checkouts call
+`configparser.SafeConfigParser`, which Python 3.12 removed, so
+`create_newcase` (and therefore `elm_olmt.py`, which runs it) fails under 3.12
+with `AttributeError: module 'configparser' has no attribute
+'SafeConfigParser'`. You can move to 3.12 or later only if your `~/E3SM` no
+longer contains that call (`grep -rn SafeConfigParser ~/E3SM/cime/CIME`).
+
 Don't use `OLMT_pm.yml` here. It lists `defaults` ahead of `conda-forge`, which
 fails with `Could not solve for environment specs ... nco ... is not
 installable`. The cause is that `nco` exists only on conda-forge, and its
@@ -441,8 +474,10 @@ segment scripts.
   It's untested here; if output writing fails, try
   `./xmlchange PIO_TYPENAME=netcdf`.
 - **Python environment.** `conda_envs/OLMT_chicoma.yml` has been dry-run
-  solved for linux-64 but not yet installed or used on Chicoma. Its packages
-  are unpinned, so it resolves to NumPy 2.x. The code on this guide's path
+  solved for linux-64 (Python 3.11) but not yet installed or used on Chicoma.
+  Python 3.11 was chosen to avoid the `SafeConfigParser` failure; other CIME
+  scripts in an older checkout could still hit unrelated problems. Other
+  packages are unpinned, so it resolves to NumPy 2.x. The code on this guide's path
   has no NumPy-2-removed aliases, but `metdata_tools/site/data_to_elmbypass.py`
   still uses `np.NaN`.
 - **GUI.** Selecting a machine in `GUI_experimental.py` currently fails for all
